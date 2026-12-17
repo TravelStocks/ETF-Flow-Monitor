@@ -7,7 +7,7 @@ const ETFData = (() => {
   const historyLimit=30;
   const live={data:null, busy:false, total:64, done:0, error:'', storage:true};
   const cache=Object.create(null);
-  let pool=[], lastAttempt=0, nextUpdate=0, updateView=()=>{};
+  let pool=[], lastAttempt=0, nextUpdate=0, retryMinuteAt=0, updateView=()=>{};
   const timeInChina=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,19)+'+08:00';
   const complete=snapshot=>snapshot.funds.every(f=>f.turnover!==null);
   const coverage=snapshot=>snapshot.funds.filter(f=>f.turnover!==null).length;
@@ -74,7 +74,8 @@ const ETFData = (() => {
   async function quotes(code,today){
     const symbol=(code.startsWith('5')?'sh':'sz')+code;
     const previous=cache[code];
-    const short=previous&&previous[today]&&Object.keys(previous).length===5;
+    const short=live.phase==='交易时段'&&Date.now()>=retryMinuteAt&&
+      previous&&previous[today]&&Object.keys(previous).length===5;
     for(const kind of short?['minute','day']:['day']){
       try{
         const response=await json('https://web.ifzq.gtimg.cn/appstock/app/'+kind+'/query?code='+symbol);
@@ -88,7 +89,10 @@ const ETFData = (() => {
         if(keys.length!==5||keys.slice(0,-1).some(d=>Object.keys(combined[d]).length!==241))continue;
         cache[code]=Object.fromEntries(keys.map(day=>[day,combined[day]]));
         return cache[code];
-      }catch{/* A failed single day query can still use the five day endpoint. */}
+      }catch{
+        // Fall back to five-day quotes for the whole batch if the short feed fails.
+        if(kind==='minute')retryMinuteAt=Date.now()+5*60000;
+      }
     }
     return null;
   }
