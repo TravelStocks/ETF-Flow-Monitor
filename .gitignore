@@ -1,0 +1,11 @@
+# Only the static dashboard and documentation belong in this repository.
+*
+!.gitignore
+!.nojekyll
+!index.html
+!board.js
+!engine.js
+!feed.js
+!funds.json
+!style.css
+!README.md

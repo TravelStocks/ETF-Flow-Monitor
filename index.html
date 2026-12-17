@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f2f6fa">
+<title>A 股宽基 ETF 异动与买卖线索</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232956c2'/%3E%3Cpath d='M7 23v-6m6 6V8m6 15V13m6 10V5' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://web.ifzq.gtimg.cn; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script defer src="engine.js"></script>
+<script defer src="feed.js"></script>
+<script defer src="board.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="i-line" viewBox="0 0 24 24"><path d="M3 3v17a1 1 0 0 0 1 1h17M7 15l3-7 5 4 5-8"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-10 5 20 3-11h5"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="i-bars" viewBox="0 0 24 24"><path d="M3 3v17h18M8 16v-5m5 5V5m5 11V9"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M6 3v18m-4-5 4 5 4-5M11 4h11m-11 4h8m-8 4h5"/></symbol>
+<symbol id="i-export" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 14v6h18v-6"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 3v6h-6M3 21v-6h6M20 9a8.5 8.5 0 0 0-16-1m0 7a8.5 8.5 0 0 0 16 1"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.5"/></symbol>
+</svg>
+<main>
+<h1 class="sr">A 股宽基 ETF 量能监测</h1>
+<div id="notice" role="status" hidden></div>
+<noscript>请启用 JavaScript，浏览器将直接获取分时行情。</noscript>
+<section class="card overview" id="overview" aria-label="异动概况"><div class="kpi pending"><span class="kpi-label">异动成交额</span><span class="kpi-val">—</span><span class="kpi-note">等待行情</span></div><div class="kpi pending"><span class="kpi-label">异动成交量</span><span class="kpi-val">—</span><span class="kpi-note">等待行情</span></div><div class="kpi pending"><span class="kpi-label">超基准量</span><span class="kpi-val">—</span><span class="kpi-note">等待行情</span></div><div class="kpi pending"><span class="kpi-label">买入线索成交额</span><span class="kpi-val">—</span><span class="kpi-note">等待行情</span></div><div class="kpi pending"><span class="kpi-label">触发异动的 ETF</span><span class="kpi-val">—</span><span class="kpi-note">等待行情</span></div></section>
+<div class="status">
+<div class="live-line">
+<button id="source" class="inline" title="查看行情来源、历史日期与计算规则"><svg class="icon primary"><use href="#i-pulse"/></svg><span id="stamp">正在同步分钟行情…</span></button>
+<span id="portion"></span>
+<button class="mode" id="mode">历史回看</button>
+<button id="refresh" title="刷新行情" aria-label="刷新行情"><svg class="icon"><use href="#i-refresh"/></svg></button>
+</div>
+<button id="explain" title="查看线索规则">线索金额已计入异动成交额，无法确认买卖方身份。<svg class="icon"><use href="#i-info"/></svg></button>
+</div>
+<div class="top-grid">
+<section class="card trend">
+<div class="section-head">
+<h2><svg class="icon"><use href="#i-line"/></svg>异动量能走势</h2>
+<div class="seg" role="group" aria-label="图表指标" id="metrics">
+<button data-metric="amount" aria-pressed="true">成交额</button>
+<button data-metric="volume" aria-pressed="false">成交量</button>
+<button data-metric="excess" aria-pressed="false">超基准量</button>
+</div>
+</div>
+<div class="legend" id="legend">
+<button data-line="1" aria-pressed="true"><i class="up"></i>上涨</button>
+<button data-line="-1" aria-pressed="true"><i class="down"></i>下跌</button>
+<button data-line="0" aria-pressed="true"><i class="flat"></i>平价或未知</button>
+<button data-line="sum" aria-pressed="true"><i class="acc"></i>累计</button>
+<span id="unit">元</span>
+</div>
+<div class="chart" id="chart" tabindex="0" role="group" aria-label="分钟走势，使用左右方向键选择异动，回车查看明细"><svg id="plot" aria-hidden="true"></svg><div id="tip" hidden></div></div>
+<div class="chart-foot" id="peaks"></div>
+</section>
+<section class="card rank">
+<div class="section-head"><h2><svg class="icon"><use href="#i-layers"/></svg>指数贡献</h2><button class="inline" id="more">查看全部<svg class="icon"><use href="#i-right"/></svg></button></div>
+<div id="ranking"></div>
+<div class="rank-foot"><span>当前范围合计</span><strong id="sum">—</strong></div>
+</section>
+</div>
+<section class="card details">
+<div class="tools">
+<h2><svg class="icon"><use href="#i-bars"/></svg>量能明细</h2>
+<div class="tabs" id="tabs" role="group" aria-label="汇总方式">
+<button data-group="code" aria-pressed="true">按 ETF</button><button data-group="index" aria-pressed="false">按指数</button><button data-group="time" aria-pressed="false">按时刻</button>
+</div>
+<div class="actions">
+<label class="outline"><svg class="icon"><use href="#i-sort"/></svg><span id="sortText">异动成交额</span><svg class="icon"><use href="#i-down"/></svg><select id="sort" aria-label="排序方式"></select></label>
+<button class="outline" id="export" disabled><svg class="icon"><use href="#i-export"/></svg>导出汇总</button>
+</div>
+</div>
+<div class="tablewrap"><table id="summary"><thead></thead><tbody></tbody></table></div>
+</section>
+<footer><button id="footRule">行情来源与计算规则</button><span id="footTime"></span></footer>
+</main>
+<dialog id="modal"><div class="modal-head"><h2 id="modalTitle"></h2><button aria-label="关闭" id="close"><svg class="icon"><use href="#i-close"/></svg></button></div><div id="modalBody"></div></dialog>
+<div id="toast" hidden role="status"></div>
+</body></html>
